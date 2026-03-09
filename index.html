@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Day / Night Toggle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; transition: background 0.7s ease, color 0.7s ease; overflow: hidden; position: relative; }
+    .sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .stars-layer { position: absolute; inset: 0; transition: opacity 0.7s ease; }
+    .star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; }
+    @keyframes twinkle { 0%,100% { opacity:.2; transform:scale(1); } 50% { opacity:1; transform:scale(1.5); } }
+    .celestial { position: absolute; border-radius: 50%; transition: transform 0.7s cubic-bezier(.77,0,.18,1), opacity 0.7s ease; }
+    .sun-el { width: 90px; height: 90px; top: 60px; right: 130px; background: radial-gradient(circle at 40% 35%, #ffe57a 0%, #f5a623 55%, #e07500 100%); box-shadow: 0 0 60px 20px rgba(245,166,35,.4), 0 0 120px 50px rgba(245,166,35,.18); }
+    .sun-el::before { content: ''; position: absolute; inset: -16px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,229,122,.2) 0deg 20deg, transparent 20deg 40deg); animation: spin 20s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .moon-el { width: 76px; height: 76px; top: 68px; right: 138px; background: radial-gradient(circle at 35% 30%, #fffde4 0%, #d9cfa0 60%, #bbb080 100%); box-shadow: 0 0 40px 10px rgba(220,210,150,.25); }
+    .moon-el::after { content: ''; position: absolute; width: 54px; height: 54px; border-radius: 50%; top: -6px; right: -6px; transition: background 0.7s ease; }
+    .horizon { position: absolute; bottom: 0; left: 0; right: 0; height: 40%; transition: opacity 0.7s ease; }
+    .card { position: relative; z-index: 10; border-radius: 28px; border: 1px solid transparent; padding: 52px 48px 44px; max-width: 420px; width: 90%; text-align: center; transition: background 0.7s ease, border-color 0.7s ease, box-shadow 0.7s ease; }
+    .card-icon { font-size: 2.4rem; display: block; margin-bottom: 2px; }
+    h1 { font-family: 'Playfair Display', serif; font-size: 2rem; margin-bottom: 6px; transition: color 0.7s ease; }
+    h1 em { font-style: italic; }
+    .subtitle { font-size: .84rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 500; margin-bottom: 36px; transition: color 0.7s ease; }
+    .toggle-wrap { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 32px; }
+    .lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 500; width: 40px; transition: color 0.4s ease; cursor: default; }
+    .toggle-btn { position: relative; width: 82px; height: 42px; border-radius: 999px; border: none; background: none; cursor: pointer; outline: none; }
+    .track { position: absolute; inset: 0; border-radius: 999px; overflow: hidden; transition: box-shadow 0.7s ease; }
+    .track-inner { position: absolute; inset: 0; border-radius: 999px; transition: background 0.7s ease; }
+    .track-star { position: absolute; border-radius: 50%; background: #fff; transition: opacity 0.5s ease; }
+    .track-cloud { position: absolute; border-radius: 50%; background: rgba(255,255,255,.75); transition: opacity 0.5s ease; }
+    .thumb { position: absolute; top: 5px; left: 5px; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; z-index: 2; transition: transform 0.7s cubic-bezier(.77,0,.18,1), background 0.7s ease, box-shadow 0.7s ease; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; border: 1px solid transparent; font-size: .78rem; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 28px; transition: border-color 0.7s ease, color 0.7s ease; }
+    .badge-dot { width: 8px; height: 8px; border-radius: 50%; transition: background 0.7s ease; }
+    .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .demo-card { border-radius: 14px; padding: 14px; text-align: left; border: 1px solid transparent; transition: background 0.7s ease, border-color 0.7s ease; }
+    .dc-title { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 500; margin-bottom: 4px; transition: color 0.7s ease; }
+    .dc-val { font-family: 'Playfair Display', serif; font-size: 1.2rem; transition: color 0.7s ease; }
+    .dc-bar { height: 4px; border-radius: 2px; margin-top: 8px; transition: background 0.7s ease; overflow: hidden; }
+    .dc-fill { height: 100%; border-radius: 2px; transition: background 0.7s ease, width 0.8s cubic-bezier(.4,0,.2,1); }
+    .divider { height: 1px; margin: 24px 0; transition: background 0.7s ease; }
+    .note { font-size: .72rem; letter-spacing: .03em; transition: color 0.7s ease; }
+    .note span { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="sky" id="sky">
+    <div class="stars-layer" id="starsLayer"></div>
+    <div class="celestial sun-el" id="sunEl"></div>
+    <div class="celestial moon-el" id="moonEl"></div>
+    <div class="horizon" id="horizon"></div>
+  </div>
+
+  <div class="card" id="card">
+    <span class="card-icon" id="cardIcon">🌙</span>
+    <h1 id="title">The <em>Sky</em> Theme</h1>
+    <p class="subtitle" id="subtitle">Toggle between day &amp; night</p>
+    <div class="toggle-wrap">
+      <span class="lbl" id="lblNight">Night</span>
+      <button class="toggle-btn" id="toggleBtn" aria-label="Toggle theme">
+        <div class="track" id="track">
+          <div class="track-inner" id="trackInner"></div>
+          <div class="track-star" id="ts1" style="width:2px;height:2px;top:8px;left:14px;"></div>
+          <div class="track-star" id="ts2" style="width:2px;height:2px;top:15px;left:32px;"></div>
+          <div class="track-star" id="ts3" style="width:3px;height:3px;top:22px;left:20px;"></div>
+          <div class="track-star" id="ts4" style="width:2px;height:2px;top:10px;left:48px;"></div>
+          <div class="track-cloud" id="tc1" style="width:22px;height:12px;top:8px;left:30px;"></div>
+          <div class="track-cloud" id="tc2" style="width:16px;height:10px;top:20px;left:14px;"></div>
+        </div>
+        <div class="thumb" id="thumb"><span id="thumbIcon">🌙</span></div>
+      </button>
+      <span class="lbl" id="lblDay">Day</span>
+    </div>
+    <div class="badge" id="badge">
+      <div class="badge-dot" id="badgeDot"></div>
+      <span id="badgeText">Night Mode Active</span>
+    </div>
+    <div class="demo-grid">
+      <div class="demo-card" id="dc1">
+        <div class="dc-title" id="dct1">Moonrise</div>
+        <div class="dc-val" id="dcv1">21:04</div>
+        <div class="dc-bar"><div class="dc-fill" id="dcf1" style="width:72%"></div></div>
+      </div>
+      <div class="demo-card" id="dc2">
+        <div class="dc-title">Temperature</div>
+        <div class="dc-val" id="dcv2">18°C</div>
+        <div class="dc-bar"><div class="dc-fill" id="dcf2" style="width:42%"></div></div>
+      </div>
+      <div class="demo-card" id="dc3">
+        <div class="dc-title">Visibility</div>
+        <div class="dc-val">9.4 km</div>
+        <div class="dc-bar"><div class="dc-fill" id="dcf3" style="width:88%"></div></div>
+      </div>
+      <div class="demo-card" id="dc4">
+        <div class="dc-title">UV Index</div>
+        <div class="dc-val" id="dcv4">Low</div>
+        <div class="dc-bar"><div class="dc-fill" id="dcf4" style="width:18%"></div></div>
+      </div>
+    </div>
+    <div class="divider" id="divider"></div>
+    <p class="note" id="note">Preference saved to <span id="noteAccent">localStorage</span> — persists on reload.</p>
+  </div>
+
+  <script>
+    const starsLayer = document.getElementById('starsLayer');
+    for (let i = 0; i < 110; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const sz = Math.random() * 2.5 + 0.5;
+      Object.assign(s.style, { width: sz+'px', height: sz+'px', top: Math.random()*100+'%', left: Math.random()*100+'%', animationDuration: (Math.random()*3+2).toFixed(1)+'s', animationDelay: (Math.random()*4).toFixed(1)+'s' });
+      starsLayer.appendChild(s);
+    }
+    const THEMES = {
+      dark: { body:{background:'#0a0b18',color:'#e8e6f0'}, card:{background:'#161832',borderColor:'rgba(255,255,255,0.08)',boxShadow:'0 8px 48px rgba(0,0,0,0.6)'}, title:{color:'#e8e6f0'}, subtitle:{color:'#7b7a9e'}, starsLayer:{opacity:'1'}, sun:{transform:'translateY(-160px)',opacity:'0'}, moon:{transform:'translateY(0px)',opacity:'1'}, horizon:{background:'linear-gradient(to top,#1a1040 0%,transparent 100%)',opacity:'1'}, trackInner:{background:'linear-gradient(135deg,#0f0c29,#302b63,#24243e)'}, track:{boxShadow:'0 0 0 2px rgba(201,168,76,0.4),inset 0 2px 6px rgba(0,0,0,0.5)'}, trackStars:'1', trackClouds:'0', thumb:{transform:'translateX(0px)',background:'radial-gradient(circle at 35% 30%,#fffde4,#d9cfa0)',boxShadow:'0 2px 12px rgba(0,0,0,0.5)'}, thumbIcon:'🌙', badge:{borderColor:'rgba(255,255,255,0.08)',color:'#7b7a9e'}, badgeDot:'#c9a84c', badgeText:'Night Mode Active', cardIcon:'🌙', lblNight:{color:'#c9a84c',fontWeight:'600'}, lblDay:{color:'#7b7a9e',fontWeight:'400'}, dcCards:{background:'#10122a',borderColor:'rgba(255,255,255,0.07)'}, dcTitle:{color:'#7b7a9e'}, dcVal:{color:'#e8e6f0'}, dcBar:{background:'rgba(255,255,255,0.07)'}, dcFill:{background:'#c9a84c'}, divider:{background:'rgba(255,255,255,0.08)'}, note:{color:'#7b7a9e'}, noteAccent:{color:'#c9a84c'}, dct1:'Moonrise', dcv1:'21:04', dcf1w:'72%', dcv2:'18°C', dcf2w:'42%', dcv4:'Low', dcf4w:'18%' },
+      light: { body:{background:'#f5f0e8',color:'#1a1a2e'}, card:{background:'#fffdf7',borderColor:'rgba(0,0,0,0.08)',boxShadow:'0 8px 48px rgba(0,0,0,0.12)'}, title:{color:'#1a1a2e'}, subtitle:{color:'#7a6f5e'}, starsLayer:{opacity:'0'}, sun:{transform:'translateY(0px)',opacity:'1'}, moon:{transform:'translateY(-160px)',opacity:'0'}, horizon:{background:'linear-gradient(to top,#c9e4f5 0%,transparent 100%)',opacity:'1'}, trackInner:{background:'linear-gradient(135deg,#87ceeb,#f0e68c,#ffd700)'}, track:{boxShadow:'0 0 0 2px rgba(212,134,10,0.4),inset 0 2px 6px rgba(0,0,0,0.1)'}, trackStars:'0', trackClouds:'1', thumb:{transform:'translateX(40px)',background:'radial-gradient(circle at 40% 35%,#ffe57a,#f5a623)',boxShadow:'0 2px 12px rgba(245,166,35,0.6),0 0 20px 4px rgba(245,166,35,0.3)'}, thumbIcon:'☀️', badge:{borderColor:'rgba(0,0,0,0.08)',color:'#7a6f5e'}, badgeDot:'#d4860a', badgeText:'Day Mode Active', cardIcon:'☀️', lblNight:{color:'#7a6f5e',fontWeight:'400'}, lblDay:{color:'#d4860a',fontWeight:'600'}, dcCards:{background:'#ede8dc',borderColor:'rgba(0,0,0,0.06)'}, dcTitle:{color:'#7a6f5e'}, dcVal:{color:'#1a1a2e'}, dcBar:{background:'rgba(0,0,0,0.07)'}, dcFill:{background:'#d4860a'}, divider:{background:'rgba(0,0,0,0.08)'}, note:{color:'#7a6f5e'}, noteAccent:{color:'#d4860a'}, dct1:'Sunrise', dcv1:'06:18', dcf1w:'55%', dcv2:'27°C', dcf2w:'74%', dcv4:'High', dcf4w:'86%' }
+    };
+    function applyTheme(name) {
+      const t = THEMES[name];
+      Object.assign(document.body.style, t.body);
+      Object.assign(document.getElementById('card').style, t.card);
+      Object.assign(document.getElementById('title').style, t.title);
+      Object.assign(document.getElementById('subtitle').style, t.subtitle);
+      Object.assign(document.getElementById('starsLayer').style, t.starsLayer);
+      Object.assign(document.getElementById('sunEl').style, t.sun);
+      Object.assign(document.getElementById('moonEl').style, t.moon);
+      Object.assign(document.getElementById('horizon').style, t.horizon);
+      Object.assign(document.getElementById('trackInner').style, t.trackInner);
+      Object.assign(document.getElementById('track').style, t.track);
+      ['ts1','ts2','ts3','ts4'].forEach(id => document.getElementById(id).style.opacity = t.trackStars);
+      ['tc1','tc2'].forEach(id => document.getElementById(id).style.opacity = t.trackClouds);
+      Object.assign(document.getElementById('thumb').style, t.thumb);
+      document.getElementById('thumbIcon').textContent = t.thumbIcon;
+      Object.assign(document.getElementById('badge').style, t.badge);
+      document.getElementById('badgeDot').style.background = t.badgeDot;
+      document.getElementById('badgeText').textContent = t.badgeText;
+      document.getElementById('cardIcon').textContent = t.cardIcon;
+      Object.assign(document.getElementById('lblNight').style, t.lblNight);
+      Object.assign(document.getElementById('lblDay').style, t.lblDay);
+      document.querySelectorAll('.demo-card').forEach(el => Object.assign(el.style, t.dcCards));
+      document.querySelectorAll('.dc-title').forEach(el => Object.assign(el.style, t.dcTitle));
+      document.querySelectorAll('.dc-val').forEach(el => Object.assign(el.style, t.dcVal));
+      document.querySelectorAll('.dc-bar').forEach(el => Object.assign(el.style, t.dcBar));
+      document.querySelectorAll('.dc-fill').forEach(el => Object.assign(el.style, t.dcFill));
+      document.getElementById('dct1').textContent = t.dct1;
+      document.getElementById('dcv1').textContent = t.dcv1;
+      document.getElementById('dcf1').style.width = t.dcf1w;
+      document.getElementById('dcv2').textContent = t.dcv2;
+      document.getElementById('dcf2').style.width = t.dcf2w;
+      document.getElementById('dcv4').textContent = t.dcv4;
+      document.getElementById('dcf4').style.width = t.dcf4w;
+      Object.assign(document.getElementById('divider').style, t.divider);
+      Object.assign(document.getElementById('note').style, t.note);
+      Object.assign(document.getElementById('noteAccent').style, t.noteAccent);
+      try { localStorage.setItem('skyTheme', name); } catch(e) {}
+    }
+    let current = 'dark';
+    try { current = localStorage.getItem('skyTheme') || 'dark'; } catch(e) {}
+    applyTheme(current);
+    document.getElementById('toggleBtn').addEventListener('click', function() {
+      current = current === 'dark' ? 'light' : 'dark';
+      applyTheme(current);
+    });
+  </script>
+</body>
+</html>
